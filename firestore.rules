@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // 2. Entity Validation
+    function isValidUser(data) {
+      return data.keys().hasAll(['name', 'role']) &&
+             data.name is string &&
+             data.role in ['admin', 'manager', 'quality_controller', 'quality_supervisor', 'maintenance', 'reception', 'reservations'];
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll(['number', 'status']) &&
+             data.number is string &&
+             data.status in ['dirty', 'inspecting', 'clean', 'maintenance', 'occupied'];
+    }
+
+    function isValidDefect(data) {
+      // Use get for optional fields or skip them in hasAll if they are optional at creation
+      return data.keys().hasAll(['label']) &&
+             data.label is string && data.label.size() <= 500;
+    }
+
+    function isValidGuestRequest(data) {
+      return data.keys().hasAll(['id', 'roomNumber', 'type', 'details', 'status', 'createdAt']) &&
+             data.id is string &&
+             data.roomNumber is string &&
+             data.type is string &&
+             data.details is string &&
+             data.status in ['pending', 'in_progress', 'completed'];
+    }
+
+    // 3. Match Blocks
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      // Allow seeding (any signed in user can create mock users) 
+      // or a user updating their own profile
+      allow create, update: if isSignedIn() && isValidUser(incoming());
+    }
+
+    match /rooms/{roomId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidRoom(incoming());
+    }
+
+    match /defects/{defectId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidDefect(incoming());
+    }
+
+    match /guestRequests/{requestId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidGuestRequest(incoming());
+    }
+  }
+}

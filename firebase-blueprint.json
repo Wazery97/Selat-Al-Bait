@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Room",
+      "description": "Represents a hotel room status",
+      "type": "object",
+      "properties": {
+        "number": { "type": "string" },
+        "status": { "type": "string", "enum": ["dirty", "inspecting", "clean", "maintenance"] },
+        "lastAuditAt": { "type": "string", "format": "date-time" },
+        "lastCleanedAt": { "type": "string", "format": "date-time" },
+        "currentSupervisor": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["number", "status"]
+    },
+    "Defect": {
+      "title": "Audit Item / Defect",
+      "description": "A reported issue in a room",
+      "type": "object",
+      "properties": {
+        "roomNumber": { "type": "string" },
+        "label": { "type": "string" },
+        "reason": { "type": "string" },
+        "fixed": { "type": "boolean" },
+        "maintenanceStatus": { "type": "string", "enum": ["pending", "under_work", "fixed"] },
+        "reportedBy": { "type": "string" },
+        "fixedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["roomNumber", "label", "fixed"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "User account and role information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "manager", "quality_controller", "quality_supervisor", "maintenance", "reception", "reservations"] },
+        "email": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "email"]
+    },
+    "GuestRequest": {
+      "title": "Guest Request",
+      "description": "A service or amenity request made by an occupied room's guest",
+      "type": "object",
+      "properties": {
+        "roomNumber": { "type": "string" },
+        "type": { "type": "string", "enum": ["تنظيف", "أدوات من المستودع", "طلبات أخرى"] },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "completedBy": { "type": "string" }
+      },
+      "required": ["roomNumber", "type", "details", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Storage for room status"
+    },
+    "/defects/{defectId}": {
+      "schema": "Defect",
+      "description": "Storage for reported defects"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and roles"
+    },
+    "/guestRequests/{requestId}": {
+      "schema": "GuestRequest",
+      "description": "Guest service and amenity requests"
+    }
+  }
+}
